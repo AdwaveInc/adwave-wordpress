@@ -180,6 +180,30 @@ class PluginTest extends TestCase {
 		$this->assertSame( array(), $this->sent );
 	}
 
+	/** A shipping plugin can move a paid order on before the job runs. */
+	public function test_a_paid_order_moved_to_a_custom_status_is_still_reported() {
+		register_post_status( 'wc-shipped', array( 'label' => 'Shipped' ) );
+		add_filter(
+			'wc_order_statuses',
+			function ( $statuses ) {
+				return $statuses + array( 'wc-shipped' => 'Shipped' );
+			}
+		);
+		$order = $this->order( 'processing' );
+		$order->update_status( 'shipped' );
+		$this->assertSame( 'shipped', wc_get_order( $order->get_id() )->get_status() );
+		$this->run_job( $order );
+		$this->assertCount( 1, $this->sent );
+		$this->assertSame( 'purchase', $this->sent[0]['name'] );
+	}
+
+	public function test_an_order_cancelled_before_the_job_runs_is_not_reported() {
+		$order = $this->order( 'processing' );
+		$order->update_status( 'cancelled' );
+		$this->run_job( $order );
+		$this->assertSame( array(), $this->sent );
+	}
+
 	public function test_tries_again_until_accepted() {
 		$this->answers = array( 500, 0, 404, 429 );
 		$order         = $this->order( 'processing' );

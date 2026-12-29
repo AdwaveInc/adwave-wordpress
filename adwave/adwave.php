@@ -3,7 +3,7 @@
  * Plugin Name:       Adwave for WooCommerce
  * Plugin URI:        https://waverunner.adwave.com/docs/tracking/wordpress
  * Description:       Adds the Adwave tag to your site and reports paid WooCommerce orders and refunds to Adwave.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Adwave
@@ -216,7 +216,8 @@ function adwave_send_order( $order_id ) {
 	}
 
 	$events = array();
-	if ( $order->is_paid() ) {
+	// Not is_paid(): a shipping plugin may have moved a paid order to its own status.
+	if ( ! $order->has_status( array( 'pending', 'on-hold', 'failed', 'cancelled', 'refunded' ) ) ) {
 		$paid                          = $order->get_date_paid() ? $order->get_date_paid() : $order->get_date_created();
 		$events[ 'order-' . $order_id ] = array(
 			'name'       => 'purchase',
